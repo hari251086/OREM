@@ -262,7 +262,7 @@ after a manual (non-fpm) build per §4, each binary individually:
 
 ```bash
 ./test_propagate_ks.exe        # Propagator tests (10 checks)
-./test_tle_evolution.exe       # TLE evolution tests (56 checks)
+./test_tle_evolution.exe       # TLE evolution tests (59 checks)
 ./test_zone_select.exe         # Zone selection tests (68 checks)
 ./test_ga.exe                  # GA optimizer tests (71 checks)
 ./test_rsm.exe                 # RSM integration tests (39 checks)
@@ -275,15 +275,16 @@ after a manual (non-fpm) build per §4, each binary individually:
 ./test_coverage.exe            # Previously untested routines + 2026-10-12 review regressions (72 checks)
 ```
 
-**468 checks across the 12 suites**, all passing as of 2026-10-12.
+**471 checks across the 12 suites**, all passing as of 2026-11-22.
 
 ### test_propagate_ks
 Two-body energy conservation, orbit closure, multi-revolution propagation, re-entry detection, input preservation.
 
-### test_tle_evolution (56 tests)
+### test_tle_evolution (59 tests)
 - Basic: 47944 SSO (element ranges, epoch ordering, ha>hp, Sun azimuth)
 - 42928 PSLV-C39 Zone 0 (i≈19°, e≈0.32, decaying apogee, RAAN regression)
 - Error handling: bad file (ierr=1), no NORAD match (ierr=2)
+- Alpha-5 analyst object: T0298 = 270298 matched (KSROP v2.12.2+)
 - Geometric: ha+hp+2Re=2a identity, ha=a(1+e)-Re, hp=a(1-e)-Re
 - Finite output (NaN check), perigee radius>0, ra>rp
 - Sun azimuth physics: varies over time, seasonal shift
@@ -379,7 +380,7 @@ release tag in `fpm.toml`:
 
 ```toml
 [dependencies]
-ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.11.0" }
+ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.12.2" }
 ```
 
 To pick up a newer KSROP release, bump the `tag` here (and re-run the full test suite —
@@ -1084,6 +1085,8 @@ The strongest evidence is the direct empirical test already run on OREM's own pi
 **v1.49 — 2026-10-20, release marking the 2026-10-12 geopotential fix and code review.** Version bump only (`fpm.toml` 1.48.0 → 1.49.0; KSROP dependency v2.12.0 → v2.12.1, which changes only KSROP's Makefile, so results are unchanged); tagged `v1.49` on main. Every OREM result from v1.48 and earlier was computed with the zonal geopotential (J2 included) switched off by an empty coefficient file; v1.49 is the first release with it on. The changes it collects are the 2026-10-12 entries above: the bundled degree-100 EGM2008 extract and strict KSROP loaders, the fixed shipped configs and strict `orem_read_cfg`, about 20 code-review fixes, the new `test_coverage` suite, and all campaigns re-run (97-object, DRAMA/OSCAR, manuscript lead-time, weather, issue #56, OREM-Watchlist 28-object validation). 468/468 checks pass.
 
 **2026-10-25 — Issue #56: why the decayed debris objects get no forecast date (`scratch_rpe/combined_resonance/THEORY.md` §22).** The five no-date debris objects (21935, 27963, 41695, 45349 SL-12 debris; 27906 Cosmos 1481 debris) decay by drag from 350–720 km perigees (semi-major-axis loss, not the lunisolar eccentricity growth that drives the dated objects), and the secular forecast had both inputs for that far too weak: B from the Watchlist SATCAT-RCS fallback (BN 758 kg/m² against 0.6–21 from the TLEs' own B*), and `input/ATM.DAT`, which matches J71 at ~620 K exospheric temperature (7–13× below Harris–Priester's mean-activity minimum at 400–600 km). With B fitted causally to the TLE semi-major-axis decay and Harris–Priester density, coverage of the forecast window rises 0.86/0.85/0.85 → 0.95/0.88/0.87 (0.5/1/2 yr leads) and three of the five get good dates at 0.5 yr, at a small cost elsewhere (median |error| 32 → 35 d), so it is not adopted as the default. Four objects still get no date at 1–2 yr leads; at high perigee their eccentricity grows faster than lunisolar forcing allows, and SRP at the drag-derived area-to-mass ratio is the right size for 27963 but not yet tested. Section 18's SRP withdrawal is reversed: OREM's BN for these objects is its search prior or its BN ≥ 10 clamp, not a measurement. Also: 37798 (Express-AM4) is a controlled de-orbit, now rejected by a fixed truth check (last TLE after the catalogued date no longer skips the orbit test); the in-domain (i < 46.4°) #56 capstone is 15.6 → 20.0 %, 4/6 worse (§21). Analysis tooling only — no change to `src/`/`app/`.
+
+**v1.50 — 2026-11-22, analyst objects with `T` catalog numbers can be predicted.** KSROP dependency v2.12.1 → v2.12.2 (KSROP #33): KSROP's TLE reader used to return -1 for a `T####` catalog number, so `orem` and `object_detail_data` found no TLE for Space-Track analyst objects such as `T0298` (catalog number 270298) and stopped with `ERROR: TLE file not found or no match`. That caused the 5 failures in OREM-Watchlist's first full cloud run (OREM-Watchlist #46). v2.12.2 decodes `T` like every other Alpha-5 letter; nothing else in KSROP changed, so results for all other objects are unchanged. New checks T21a–T21c in `test_tle_evolution` run `tle_evolve` for 270298 on three real `T0298` entries. `fpm.toml` 1.49.0 → 1.50.0; tagged `v1.50`. 471/471 checks pass with ifx (`-heap-arrays`) and gfortran.
 
 ---
 
