@@ -216,6 +216,47 @@ c     T20: Non-matching NORAD → ierr=2, npts=0
       call assert_i('T20 no match ierr=2', ierr, 2, npass, nfail)
       call assert_i('T21 no match npts=0', npts, 0, npass, nfail)
 
+c     T21a-T21c: Space-Track analyst object with an Alpha-5 'T'
+c     catalog number, T0298 = 270298 (needs KSROP v2.12.2+, KSROP
+c     #33). Three real entries (USSPACECOM, via Space-Track, 2026)
+c     written to a temporary file that is deleted afterwards.
+      open(unit=97, file='tmp_alpha5_270298.tle.txt',
+     &     status='replace')
+      write(97,'(A)') '0 TBA - TO BE ASSIGNED'
+      write(97,'(A)') '1 T0298U          26269.07523399  .00003787'
+     &   // '  00000-0  10409-1 0  9992'
+      write(97,'(A)') '2 T0298  59.9882 164.8372 7379647  85.4761'
+     &   // ' 347.4729  2.08600124 17644'
+      write(97,'(A)') '0 TBA - TO BE ASSIGNED'
+      write(97,'(A)') '1 T0298U          26272.91007943  .00002852'
+     &   // '  00000-0  57205-2 0  9999'
+      write(97,'(A)') '2 T0298  59.9906 164.0805 7381517  85.5526'
+     &   // ' 347.4739  2.08616680 17727'
+      write(97,'(A)') '0 TBA - TO BE ASSIGNED'
+      write(97,'(A)') '1 T0298U          26310.75116938  .00006811'
+     &   // '  00000-0  12209-1 0  9992'
+      write(97,'(A)') '2 T0298  59.9941 157.2275 7390859  87.0679'
+     &   // ' 347.1392  2.08924204 18510'
+      close(97)
+      call tle_evolve('tmp_alpha5_270298.tle.txt',
+     &               270298, maxpts,
+     &               epochs, a_out, e_out, inc_out,
+     &               raan_out, aop_out,
+     &               ha_out, hp_out, lambda_s_out,
+     &               npts, ierr)
+      open(unit=97, file='tmp_alpha5_270298.tle.txt', status='old')
+      close(97, status='delete')
+      call assert_i('T21a T0298 ierr=0', ierr, 0, npass, nfail)
+      call assert_i('T21b T0298 npts=3', npts, 3, npass, nfail)
+      iall_ok = 1
+      do i = 1, npts
+         if (inc_out(i) .lt. 59.9d0 .or. inc_out(i) .gt. 60.1d0)
+     &      iall_ok = 0
+      end do
+      if (npts .eq. 0) iall_ok = 0
+      call assert_i('T21c T0298 inc ~60 deg',
+     &              iall_ok, 1, npass, nfail)
+
 c     ==============================================================
 c     T22-T25: Multi-satellite file
 c     ==============================================================
