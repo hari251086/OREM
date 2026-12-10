@@ -58,3 +58,6 @@ scratch_rpe/resonance_plots/OREM_solar_apsidal_resonance_plots_FULLPOOL*.pdf
 # Full EGM2008 coefficient file (242 MB, too large for git); OREM reads
 # the tracked degree-100 extract input/EGM2008_to100_TideFree
 input/EGM2008_to2190_TideFree
+
+# hindcast_param.exe run output (manuscript revision analyses)
+scratch_rpe/hindcast_param/out/

@@ -47,6 +47,11 @@ name = "manuscript23"
 source-dir = "scratch_rpe/manuscript23"
 main = "manuscript23_leadtime.F"
 
+[[executable]]
+name = "hindcastparam"
+source-dir = "scratch_rpe/hindcast_param"
+main = "hindcast_param.F"
+
 [[test]]
 name = "test_propagate_ks"
 source-dir = "test"
