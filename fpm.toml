@@ -57,6 +57,11 @@ name = "propfix"
 source-dir = "scratch_rpe/propfix"
 main = "propfix.F"
 
+[[executable]]
+name = "directeval"
+source-dir = "scratch_rpe/directeval"
+main = "directeval.F"
+
 [[test]]
 name = "test_propagate_ks"
 source-dir = "test"
