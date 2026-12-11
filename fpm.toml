@@ -52,6 +52,11 @@ name = "hindcastparam"
 source-dir = "scratch_rpe/hindcast_param"
 main = "hindcast_param.F"
 
+[[executable]]
+name = "propfix"
+source-dir = "scratch_rpe/propfix"
+main = "propfix.F"
+
 [[test]]
 name = "test_propagate_ks"
 source-dir = "test"
