@@ -1,5 +1,5 @@
 name = "orem"
-version = "1.50.0"
+version = "1.51.0"
 license = "license"
 author = "Harishkumar Sellamuthu"
 description = "Re-entry prediction: RSM/GA fitting over KS-regularized propagation"
@@ -113,7 +113,7 @@ source-dir = "test"
 main = "test_gmat.F"
 
 [dependencies]
-ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.12.2" }
+ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.13.0" }
 
 [[test]]
 name = "test_coverage"
