@@ -51,6 +51,7 @@ c       e_opt              : optimal eccentricity
 c       a_opt              : optimal area
 c       rms_opt            : RMS fitness at optimum
 c     ============================================================
+      use orem_opts, only: iopt_fit_unscaled
       implicit double precision (a-h, o-z)
       integer nsurf_e, nsurf_a, nsurf_pts, ld_surf, nobs
       integer ipopsize, maxgen, nbits_e, nbits_a
@@ -229,7 +230,15 @@ c     downstream that reports it as "rms_fit" -- is the real value.
 c     This is a pure reporting fix: the /100 is a monotonic transform
 c     of the fitness, so it never changed which (e,BN) the GA
 c     converges to (verified algebraically before this fix shipped).
-      rms_opt = (1.d0 - bestfit) / bestfit * 100.d0
+c     Issue #45 (A18(b)): with iopt_fit_unscaled=1 there is no /100,
+c     so (1-bestfit)/bestfit is already km. Note: the /100 is
+c     monotonic in RMS, but selection works on the fitness values
+c     themselves, so it does change selection pressure (#45, F5).
+      if (iopt_fit_unscaled .eq. 0) then
+         rms_opt = (1.d0 - bestfit) / bestfit * 100.d0
+      else
+         rms_opt = (1.d0 - bestfit) / bestfit
+      end if
 
       return
       end
@@ -250,6 +259,7 @@ c     1-D GA searching BN across all campaign zones simultaneously.
 c     Eccentricity is fixed at zone TLE midpoint (all_emid) per zone.
 c     Fitness = 1/(1 + mean_RMS), averaged over all valid zones.
 c     ============================================================
+      use orem_opts, only: iopt_fit_unscaled
       implicit double precision (a-h, o-z)
       integer ld_surf, lz_camp, nzones
       double precision all_surf(ld_surf, 3, 3, lz_camp)
@@ -380,7 +390,15 @@ c     ============================================================
 c     Issue #36 (Finding 2): same /100 fix as ga_optimize -- see that
 c     subroutine's comment. ga_camp_fitness applies the identical
 c     /100 scaling to its per-zone RMS before averaging.
-      rms_opt = (1.d0 - bestfit) / bestfit * 100.d0
+c     Issue #45 (A18(b)): with iopt_fit_unscaled=1 there is no /100,
+c     so (1-bestfit)/bestfit is already km. Note: the /100 is
+c     monotonic in RMS, but selection works on the fitness values
+c     themselves, so it does change selection pressure (#45, F5).
+      if (iopt_fit_unscaled .eq. 0) then
+         rms_opt = (1.d0 - bestfit) / bestfit * 100.d0
+      else
+         rms_opt = (1.d0 - bestfit) / bestfit
+      end if
 
       return
       end
@@ -394,6 +412,7 @@ c     ============================================================
 c
 c     Campaign fitness: mean RMS across all valid zones at given BN.
 c     ============================================================
+      use orem_opts, only: iopt_fit_unscaled
       implicit double precision (a-h, o-z)
       integer ld_surf, lz_camp, nzones
       double precision bn_val
@@ -426,8 +445,12 @@ c        all_tobs/all_apobs hold 500 observations per zone
             end do
             call ga_twoint(all_e_grid(1, iz), all_bn_grid(1, iz),
      &                     f2d, all_emid(iz), bn_val, fout, 3, 3)
-            zone_ss = zone_ss +
-     &         ((fout - all_apobs(it, iz)) / 100.d0)**2
+            if (iopt_fit_unscaled .eq. 0) then
+               zone_ss = zone_ss +
+     &            ((fout - all_apobs(it, iz)) / 100.d0)**2
+            else
+               zone_ss = zone_ss + (fout - all_apobs(it, iz))**2
+            end if
          end do
          total_rms = total_rms +
      &      dsqrt(zone_ss / dble(nob_z))
@@ -652,6 +675,7 @@ c     Fitness = 1/(1 + RMS) where RMS is computed by
 c     interpolating the 9 RSM surfaces at (e, A) and
 c     comparing to observed TLE apogee.
 c     ============================================================
+      use orem_opts, only: iopt_fit_unscaled
       implicit double precision (a-h, o-z)
       integer nsurf_e, nsurf_a, nsurf_pts, ld_surf, nobs
       double precision xvec(2)
@@ -686,7 +710,11 @@ c        2D interpolation at (e_val, a_val)
      &                  nsurf_e, nsurf_a)
 
 c        Accumulate squared error
-         sout = sout + ((fout - apobs(it)) / 100.d0)**2
+         if (iopt_fit_unscaled .eq. 0) then
+            sout = sout + ((fout - apobs(it)) / 100.d0)**2
+         else
+            sout = sout + (fout - apobs(it))**2
+         end if
       end do
 
       sout = dsqrt(sout / dble(nobs))

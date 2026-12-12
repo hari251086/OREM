@@ -32,6 +32,10 @@ c       atm_mode                 (0 = static input/ATM.DAT,
 c                                 1 = + space weather and diurnal bulge:
 c                                 input/SW-All.csv + input/ATM2D.DAT,
 c                                 aborts if either fails to load)
+c       [options]                optional last line (issue #45):
+c                                 iopt_fit_unscaled iopt_no_g3_prior
+c                                 (src/orem_opts.F); absent = 0 0,
+c                                 OREM's validated behaviour
 c
 c     Usage (from the OREM repo root; relative input/ paths):
 c       hindcastparam.exe <cfg> [run_start run_end]
@@ -39,6 +43,7 @@ c     At most 4 processes at once (GitHub\CLAUDE.md #1); orem.F uses
 c     SAVE'd arrays, so processes, never threads.
 c     ============================================================
       program hindcast_param
+      use orem_opts
 
       implicit double precision (a-h, o-z)
       common /xy/ pi, d2r, r2d, amue, AU, R_Earth
@@ -56,6 +61,7 @@ c     ============================================================
       integer zstat(mxz)
       double precision bnb_t(10), tb_t(10)
       integer nbv_t
+      logical got_opt
 
 c     config
       character*256 cfg_file, man_file, out_pre, buf
@@ -108,7 +114,12 @@ c     --- config ---
       read(buf, *) cr, am, ipsr, ishad
       call next_line(20, buf)
       read(buf, *) iatm
+      call next_line_opt(20, buf, got_opt)
+      if (got_opt) read(buf, *) iopt_fit_unscaled, iopt_no_g3_prior
       close(20)
+      if (iopt_fit_unscaled .ne. 0 .or. iopt_no_g3_prior .ne. 0)
+     &   write(*,'(A,I2,A,I2)') ' [INFO] options: fit_unscaled=',
+     &   iopt_fit_unscaled, ' no_g3_prior=', iopt_no_g3_prior
       if (nzmax .gt. mxz) stop 'nzones_max > mxz (50)'
 
 c     --- manifest ---
@@ -308,4 +319,21 @@ c     ============================================================
       buf = adjustl(buf)
       return
  20   stop 'config file ended early'
+      end
+
+c     ============================================================
+c     next_line_opt -- as next_line, but end of file is allowed:
+c     got = .false. if no further non-comment line exists
+c     ============================================================
+      subroutine next_line_opt(iu, buf, got)
+      integer iu
+      character*(*) buf
+      logical got
+      got = .false.
+ 10   read(iu, '(A)', end=20) buf
+      if (len_trim(buf) .eq. 0) goto 10
+      if (buf(1:1) .eq. '#') goto 10
+      buf = adjustl(buf)
+      got = .true.
+ 20   return
       end
