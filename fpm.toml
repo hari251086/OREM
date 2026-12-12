@@ -1,5 +1,5 @@
 name = "orem"
-version = "1.51.0"
+version = "1.52.0"
 license = "license"
 author = "Harishkumar Sellamuthu"
 description = "Re-entry prediction: RSM/GA fitting over KS-regularized propagation"

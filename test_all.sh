@@ -32,13 +32,13 @@ echo "=== Compiling ==="
 ifx -heap-arrays test/test_propagate_ks.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F -o test_propagate_ks.exe
 ifx -heap-arrays test/test_tle_evolution.F src/tle_evolution.F ../KSROP/src/TLEread.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F -o test_tle_evolution.exe
 ifx -heap-arrays test/test_zone_select.F src/zone_select.F src/tle_evolution.F ../KSROP/src/TLEread.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F -o test_zone_select.exe
-ifx -heap-arrays test/test_ga.F src/ga.F src/rsm.F src/tle_evolution.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_ga.exe
-ifx -heap-arrays test/test_rsm.F src/rsm.F src/tle_evolution.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F src/ga.F -o test_rsm.exe
-ifx -heap-arrays test/test_orem.F src/orem.F src/report.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_orem.exe
-ifx -heap-arrays test/test_reentry.F src/orem.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_reentry.exe
-ifx -heap-arrays test/test_e2e.F src/orem.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_e2e.exe
-ifx -heap-arrays test/test_gmat.F src/rsm.F src/tle_evolution.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F src/ga.F -o test_gmat.exe
-ifx -heap-arrays test/test_sw.F src/swx.F src/orem.F src/report.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/TLEread.F ../KSROP/src/Legendre.F -o test_sw.exe
+ifx -heap-arrays src/orem_opts.F test/test_ga.F src/ga.F src/rsm.F src/tle_evolution.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_ga.exe
+ifx -heap-arrays src/orem_opts.F test/test_rsm.F src/rsm.F src/tle_evolution.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F src/ga.F -o test_rsm.exe
+ifx -heap-arrays src/orem_opts.F test/test_orem.F src/orem.F src/report.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_orem.exe
+ifx -heap-arrays src/orem_opts.F test/test_reentry.F src/orem.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_reentry.exe
+ifx -heap-arrays src/orem_opts.F test/test_e2e.F src/orem.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F -o test_e2e.exe
+ifx -heap-arrays src/orem_opts.F test/test_gmat.F src/rsm.F src/tle_evolution.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F ../KSROP/src/TLEread.F src/ga.F -o test_gmat.exe
+ifx -heap-arrays src/orem_opts.F test/test_sw.F src/swx.F src/orem.F src/report.F src/rsm.F src/ga.F src/tle_evolution.F src/tle_filter.F src/zone_select.F src/propagate_ks.F ../KSROP/src/Subrouts.F ../KSROP/src/TLEread.F ../KSROP/src/Legendre.F -o test_sw.exe
 ifx -heap-arrays test/test_tle_filter.F src/tle_filter.F src/zone_select.F src/tle_evolution.F ../KSROP/src/TLEread.F ../KSROP/src/Subrouts.F ../KSROP/src/Legendre.F -o test_tle_filter.exe
 
 echo "=== Running ==="
