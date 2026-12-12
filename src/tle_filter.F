@@ -19,10 +19,12 @@ c       - Outlier rejection (on apogee altitude): flag if ha(i)
 c         deviates more than sigma_ha sigmas from the trailing
 c         window's mean.
 c
-c     A point failing EITHER check gets mask(i)=0. Points too close
-c     to the start of the record to have a full window (nwin points)
-c     are never flagged -- not enough history to judge them against;
-c     they pass through with mask=1.
+c     A point failing EITHER check gets mask(i)=0. Point i's window
+c     is the up-to-nwin points before it, cut back to start after
+c     the latest epoch gap > gap_days (empty when i itself follows
+c     a gap). A point is tested only when its window holds at
+c     least 3 points, so the first 3 points of the record and the
+c     first 3 from each gap onward pass through with mask=1.
 c
 c     Epoch gaps are reported (ngaps, and a console warning per gap)
 c     but never filtered -- a gap means missing data, not bad data.
@@ -55,7 +57,7 @@ c
 c     Output
 c       mask(npts) : 1 = keep, 0 = reject (outlier or maneuver)
 c       nfiltered  : number of points with enough trailing history to
-c                    actually be evaluated (npts - min(nwin,npts))
+c                    actually be evaluated (window of 3 or more)
 c       nremoved   : number of points with mask=0
 c       ngaps      : number of consecutive-epoch gaps > gap_days
 c     ============================================================
