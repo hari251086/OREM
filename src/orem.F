@@ -118,6 +118,7 @@ c                                produced a re-entry within cap
 c       ierr                   : 0=ok, 1=TLE error, 2=no zones,
 c                                3=no zone re-entered (drag on)
 c     ============================================================
+      use orem_opts, only: iopt_no_g3_prior
       implicit double precision (a-h, o-z)
       common /xy/ pi, d2r, r2d, amue, AU, R_Earth
 
@@ -631,10 +632,18 @@ c        own TLE-published BSTAR as an informative prior (intersection
 c        only -- never widens beyond bn_lo/bn_hi). Falls back to the
 c        unmodified bn_lo/bn_hi if this zone's BSTAR is unavailable or
 c        the prior window doesn't overlap the caller's range at all.
-         call estimate_bn_bstar_prior(norad_id, epz, nzone,
-     &      norad_raw, epoch_yr_raw, epoch_day_raw, bstar_raw,
-     &      ntle_raw, maxtle,
-     &      bn_lo, bn_hi, bn_lo_zone, bn_hi_zone, bn_prior_ok)
+         if (iopt_no_g3_prior .eq. 0) then
+            call estimate_bn_bstar_prior(norad_id, epz, nzone,
+     &         norad_raw, epoch_yr_raw, epoch_day_raw, bstar_raw,
+     &         ntle_raw, maxtle,
+     &         bn_lo, bn_hi, bn_lo_zone, bn_hi_zone, bn_prior_ok)
+         else
+c           Issue #45 (A10 variant): prior switched off (orem_opts);
+c           same result as the prior's own fallback -- carried window.
+            bn_lo_zone = bn_lo
+            bn_hi_zone = bn_hi
+            bn_prior_ok = .false.
+         end if
          if (bn_prior_ok) then
             write(*,'(A,I2,A,F7.2,A,F7.2,A)')
      &         '  [INFO] Z', iz, ': G3 BSTAR prior narrows BN to [',
