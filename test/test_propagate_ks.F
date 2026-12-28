@@ -276,6 +276,66 @@ c     ==============================================================
       end if
 
 c     ==============================================================
+c     T11-T12: start state = input state (v1.53, KSROP #38). Until
+c     v1.52 propagate_ks passed x0/xd0 through car2oe/oe2car, whose
+c     arc cosines near +-1 moved these two periapsis starts by
+c     1.5e-8 and 2.1e-8 rad in true anomaly. Elements (a, e, i,
+c     raan, aop, nu): (6878.1363, 0.001, 76, 45, 45, 0) and
+c     (7000, 0.05, 76, 90, 45, 0); states to 17 digits.
+c     ==============================================================
+      write(*,*) ''
+      write(*,*) '  --- Start state ---'
+
+      do k = 1, 2
+         if (k .eq. 1) then
+            x0(1)  =  2.60447518179150347d+03
+            x0(2)  =  4.26678298190850001d+03
+            x0(3)  =  4.71438869472406350d+03
+            xd0(1) = -4.73186212379612225d+00
+            xd0(2) = -2.88836285260840597d+00
+            xd0(3) =  5.22825683799819352d+00
+         else
+            x0(1)  = -1.13757967575859243d+03
+            x0(2)  =  4.70226009489054104d+03
+            x0(3)  =  4.56258287391045360d+03
+            xd0(1) = -1.35710325934171316d+00
+            xd0(2) = -5.60967520520526630d+00
+            xd0(3) =  5.44304387740709394d+00
+         end if
+
+         call propagate_ks(
+     &      x0, xd0, cal0,
+     &      1, 36, 1.d-15,
+     &      n_force, 0, 0, 0,
+     &      50.d0, 0, 7.2921150d-5, 3.35281066d-3, 1.d0,
+     &      1.2d0, 0.01d0, 0, 1,
+     &      4.56d-6, 1.32712440018d11, 4.902801076d3,
+     &      ALT_atm, DEN_atm, SCH_atm, ndim_atm,
+     &      max_pts, idump,
+     &      traj_jd, traj_x, traj_xd,
+     &      exit_code)
+
+         drs = 0.d0
+         dvs = 0.d0
+         do i = 1,3
+            drs = drs + (traj_x(i,1) - x0(i))**2
+            dvs = dvs + (traj_xd(i,1) - xd0(i))**2
+         end do
+         drs = dsqrt(drs/(x0(1)**2 + x0(2)**2 + x0(3)**2))
+         dvs = dsqrt(dvs/(xd0(1)**2 + xd0(2)**2 + xd0(3)**2))
+         if (exit_code .eq. 0 .and. drs .lt. 1.d-13 .and.
+     &       dvs .lt. 1.d-13) then
+            write(*,'(A,I2,A,2ES9.1)') '  [PASS]  T', 10+k,
+     &         ' start = input state, rel', drs, dvs
+            npass = npass + 1
+         else
+            write(*,'(A,I2,A,2ES9.1)') '  [FAIL]  T', 10+k,
+     &         ' start = input state, rel', drs, dvs
+            nfail = nfail + 1
+         end if
+      end do
+
+c     ==============================================================
 c     Summary
 c     ==============================================================
       write(*,*) ''

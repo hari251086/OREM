@@ -111,7 +111,7 @@ from copied-and-drifted local files as in earlier revisions of this repo.
 ```fortran
 call propagate_ks(
      &   x0, xd0, cal0,              ! Initial state + epoch
-     &   nrev, istep, tole,           ! Propagation config
+     &   nrev, istep, tole,           ! Propagation config (tole unused since v1.53)
      &   n_force, ngeo_deg, nsun_deg, nmoon_deg,
      &   BN, IDRAG, WE_rot, EPS_f, FR_rot,  ! Drag params
      &   CR_srp, AM_srp, IPSR, ISHAD,       ! SRP params
@@ -261,24 +261,24 @@ To run on a different object: copy the config, change lines 1-3 (TLE file, NORAD
 after a manual (non-fpm) build per §4, each binary individually:
 
 ```bash
-./test_propagate_ks.exe        # Propagator tests (10 checks)
+./test_propagate_ks.exe        # Propagator tests (12 checks)
 ./test_tle_evolution.exe       # TLE evolution tests (59 checks)
-./test_zone_select.exe         # Zone selection tests (68 checks)
-./test_ga.exe                  # GA optimizer tests (71 checks)
+./test_zone_select.exe         # Zone selection tests (74 checks)
+./test_ga.exe                  # GA optimizer tests (74 checks)
 ./test_rsm.exe                 # RSM integration tests (39 checks)
-./test_orem.exe                # Driver + diagnostics + G2 + report tests (29 checks)
+./test_orem.exe                # Driver + diagnostics + G2 + report tests (42 checks)
 ./test_reentry.exe             # 7-object re-entry validation (35 checks)
 ./test_e2e.exe                 # End-to-end integration test, IDRAG=1 (20 checks)
 ./test_gmat.exe                # GMAT cross-validation + exact-model drag reference (14 checks)
-./test_sw.exe                  # Space weather + 2-D atmosphere tests (12 checks)
+./test_sw.exe                  # Space weather + 2-D atmosphere tests (18 checks)
 ./test_tle_filter.exe           # TLE quality filtering: outliers, maneuvers, gaps (14 checks)
 ./test_coverage.exe            # Previously untested routines + 2026-10-12 review regressions (72 checks)
 ```
 
-**471 checks across the 12 suites**, all passing as of 2026-11-22.
+**473 checks across the 12 suites**, all passing as of 2026-12-28 (per-suite counts above corrected the same day).
 
 ### test_propagate_ks
-Two-body energy conservation, orbit closure, multi-revolution propagation, re-entry detection, input preservation.
+Two-body energy conservation, orbit closure, multi-revolution propagation, re-entry detection, input preservation, and (T11–T12, v1.53) the start state equals the input state to 1e-13 relative.
 
 ### test_tle_evolution (59 tests)
 - Basic: 47944 SSO (element ranges, epoch ordering, ha>hp, Sun azimuth)
@@ -293,7 +293,7 @@ Two-body energy conservation, orbit closure, multi-revolution propagation, re-en
 - Repeatability, boundary conditions (maxpts=1)
 - Deduplication: no consecutive epochs within 86 sec, duplicate removal count
 
-### test_zone_select (71 tests)
+### test_zone_select (74 tests)
 - linfit unit: perfect linear, negative slope, constant, 2-point, noisy, 1-point
 - Synthetic: linear decay, flat, oscillating, rising, empty, single, nzones cap
 - Real HEO: 42928 PSLV-C39, 35497 Ariane 5, 37151 Long March 3B, 39615 Proton-M
@@ -330,7 +330,7 @@ Two-body energy conservation, orbit closure, multi-revolution propagation, re-en
 - Surface quality: higher e → higher ha, all finite (NaN check), physical range [5k-20k km], center nearest, repeatability
 - RSM→GA integration: feed real RSM surfaces into ga_optimize, e_opt/a_opt in bounds, rms valid, e_opt near TLE ecc, fitness>0.5
 
-### test_orem (37 tests) — includes issues #12/#13/#29/#43
+### test_orem (42 tests) — includes issues #12/#13/#29/#43
 - compute_rpe: perfect RPE=0, 10-day late RPE~1.9%, mean/std (Mode 2), zero predictions
 - Error handling: bad TLE file, wrong NORAD ID
 - 42928 integration: full pipeline (TLE→zone→RSM→GA→propagation), e_opt physical, bn_opt physical (positive/finite — G2 floor + the corrected J71 table put fit-consistent BN below the caller's 80), rms valid, zone epochs valid
@@ -380,7 +380,7 @@ release tag in `fpm.toml`:
 
 ```toml
 [dependencies]
-ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.12.2" }
+ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.13.1" }
 ```
 
 To pick up a newer KSROP release, bump the `tag` here (and re-run the full test suite —
@@ -1099,6 +1099,8 @@ The strongest evidence is the direct empirical test already run on OREM's own pi
 **v1.52 — 2026-12-12, two opt-in analysis switches (issue #45).** New module `src/orem_opts.F` holds two integer switches, both 0 by default. `iopt_fit_unscaled = 1` drops the /100 in the GA fitness (`ga_fitness` `sout`, `ga_camp_fitness` `zone_ss`, and the matching `rms_opt` restore in `ga_optimize`/`ga_campaign`), so the fitness is 1/(1+RMS) in km instead of 1/(1+RMS/100); the /100 changes selection pressure, which the revision's seed-sensitivity analysis tests. `iopt_no_g3_prior = 1` skips `estimate_bn_bstar_prior` in `orem_run` and searches BN over the configured `[bn_lo, bn_hi]`, which the revision's BN-vs-BSTAR analysis uses to show how much of the BN–B* relation the prior imposes. Only `hindcast_param` sets them, from an optional last config line `iopt_fit_unscaled iopt_no_g3_prior` (absent = `0 0`; `default.cfg` now lists it). The default build is bit-identical to v1.51: a 21-run, 107-zone hindcast shows zero difference in every summary and zone column. The legacy `test_all.sh` now compiles `src/orem_opts.F` first. `fpm.toml` 1.51.0 → 1.52.0; tagged `v1.52`. 471/471 checks pass with ifx (`-heap-arrays`). OREM-Watchlist is unaffected (it never sets the switches) and stays on v1.50 until its `OREM_TAG` is bumped. Update, later on 2026-12-12: OREM-Watchlist's cloud image now builds v1.52, checked against a v1.52 reference on frozen 47307 inputs (OREM-Watchlist #45).
 
 **2026-12-12 — `src/tle_filter.F` header comment matches the code (comment only, no version change).** The header said a point without a full `nwin`-point trailing window is never tested, and that `nfiltered = npts − min(nwin, npts)`. The loop tests any point whose trailing window holds at least 3 points; the window holds up to `nwin` points and restarts after any epoch gap over `gap_days`. Found while describing the filter for the manuscript revision (#45, R1.3.23). No numerical change.
+
+**v1.53 — 2026-12-28, the start state is used as given; KSROP v2.13.1 (#63).** KSROP dependency v2.13.0 → v2.13.1, which brings exact RK-Gill coefficients (KSROP #37; the old 11-digit ones ran time slow by 3.3e-12 relative). `propagate_ks` no longer passes its input state through `car2oe`/`oe2car` before propagating (as KSROP v2.13.1's `driver_KS`, KSROP #38): that round trip's arc cosines near ±1 moved periapsis, apoapsis and near-circular starts by up to ~1.5e-8 r (about 0.1 m in LEO). `tole` stays in the argument list, unused. New checks T11–T12 in `test_propagate_ks` start at periapsis from 17-digit states and require the buffered start to equal the input to 1e-13 relative; the v1.52 code fails both (1.5e-8 and 2.1e-8). Every other suite's printed output is identical to v1.52 (e to 4 decimals, BN to 0.01, RPE to 0.01%). README §6 per-suite counts corrected (several were stale) and §7's tag example updated. `fpm.toml` 1.52.0 → 1.53.0; tagged `v1.53`. 473/473 checks pass with ifx (`-heap-arrays`). OREM-Watchlist stays on v1.52 until its `OREM_TAG` is bumped; the manuscript baseline stays v1.51.
 
 ---
 

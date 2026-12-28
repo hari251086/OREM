@@ -129,8 +129,11 @@ c     Local copies of constants that force_models may zero
       amuM_loc = amuM
       ngeo_loc = ngeo_deg
 
-      call car2oe(x,xd,pek)
-      call oe2car(pek,x,xd,tole)
+c     v1.53 (as KSROP v2.13.1's driver_KS, KSROP #38): the input
+c     state is used as given. It used to pass through car2oe/oe2car
+c     first, whose arc cosines near +-1 (periapsis, apoapsis, near-
+c     circular orbits) moved it by up to ~1.5e-8 r. tole stays in the
+c     argument list but is no longer used.
       call cal2jd(cal,djulian)
       call force_models(n_force,ngeo_loc,amuS_loc,amuM_loc)
 c     Everything below uses ngeo_loc, which force_models sets to 0
