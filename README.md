@@ -380,7 +380,7 @@ release tag in `fpm.toml`:
 
 ```toml
 [dependencies]
-ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.13.1" }
+ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.14.0" }
 ```
 
 To pick up a newer KSROP release, bump the `tag` here (and re-run the full test suite —
@@ -1101,6 +1101,8 @@ The strongest evidence is the direct empirical test already run on OREM's own pi
 **2026-12-12 — `src/tle_filter.F` header comment matches the code (comment only, no version change).** The header said a point without a full `nwin`-point trailing window is never tested, and that `nfiltered = npts − min(nwin, npts)`. The loop tests any point whose trailing window holds at least 3 points; the window holds up to `nwin` points and restarts after any epoch gap over `gap_days`. Found while describing the filter for the manuscript revision (#45, R1.3.23). No numerical change.
 
 **v1.53 — 2026-12-28, the start state is used as given; KSROP v2.13.1 (#63).** KSROP dependency v2.13.0 → v2.13.1, which brings exact RK-Gill coefficients (KSROP #37; the old 11-digit ones ran time slow by 3.3e-12 relative). `propagate_ks` no longer passes its input state through `car2oe`/`oe2car` before propagating (as KSROP v2.13.1's `driver_KS`, KSROP #38): that round trip's arc cosines near ±1 moved periapsis, apoapsis and near-circular starts by up to ~1.5e-8 r (about 0.1 m in LEO). `tole` stays in the argument list, unused. New checks T11–T12 in `test_propagate_ks` start at periapsis from 17-digit states and require the buffered start to equal the input to 1e-13 relative; the v1.52 code fails both (1.5e-8 and 2.1e-8). Every other suite's printed output is identical to v1.52 (e to 4 decimals, BN to 0.01, RPE to 0.01%). README §6 per-suite counts corrected (several were stale) and §7's tag example updated. `fpm.toml` 1.52.0 → 1.53.0; tagged `v1.53`. 473/473 checks pass with ifx (`-heap-arrays`). OREM-Watchlist stays on v1.52 until its `OREM_TAG` is bumped; the manuscript baseline stays v1.51.
+
+**v1.53.1 — 2026-12-30, KSROP dependency v2.13.1 → v2.14.0; no change to OREM's results.** KSROP v2.14.0 fixes the sign of the tesseral and sectorial (m > 0) geopotential terms (KSROP#39: its loader stored them as +C, +S while the potential needs −C, −S). OREM is not affected: `propagate_ks` uses only the zonal loader `geo_coeff_body`, and OREM calls neither of the two changed loaders (`geo_coeff_tess_general`, `geo_coeff_tess22`). The bump keeps OREM on the current KSROP release. No re-runs or manuscript numbers change.
 
 ---
 
