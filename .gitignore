@@ -61,3 +61,6 @@ input/EGM2008_to2190_TideFree
 
 # hindcast_param.exe run output (manuscript revision analyses)
 scratch_rpe/hindcast_param/out/
+
+# Writing notes are kept locally, not in the repo
+scratch_rpe/manuscript_lit_survey/
