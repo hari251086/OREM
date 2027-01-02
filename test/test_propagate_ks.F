@@ -22,6 +22,8 @@ c     -------------------------------------------------------
       dimension traj_x(3,max_pts), traj_xd(3,max_pts)
 
       integer npass, nfail, exit_code, idump
+      dimension x_ref(3), v_ref(3)
+      character*10 cname
 
       npass = 0
       nfail = 0
@@ -331,6 +333,129 @@ c     ==============================================================
          else
             write(*,'(A,I2,A,2ES9.1)') '  [FAIL]  T', 10+k,
      &         ' start = input state, rel', drs, dvs
+            nfail = nfail + 1
+         end if
+      end do
+
+c     ==============================================================
+c     T13-T16: 30 days against a Cartesian integration (v1.54,
+c     KSROP#40). Zonal geopotential to degree 20; T13-T15 with the
+c     Sun (degree 2) and the Moon (degree 3), T16 without them; no
+c     drag, no SRP; 144 steps per revolution. The end states come
+c     from KSROP's scratch_gmat/thirdbody_cart_ref.F (no KS elements,
+c     11520 steps per revolution, the m = 0 rows of this repo's
+c     EGM2008 file), moved here over the small time difference.
+c     v1.53.1 is off by 200 km, 31 km, 3.9 km and 518 m: w did not
+c     follow the motion of the Sun and the Moon, and the Legendre
+c     values in the time element were one Gill stage old.
+c     ==============================================================
+      write(*,*) ''
+      write(*,*) '  --- 30 days against a Cartesian integration ---'
+
+      cal0(1) = 2016.d0
+      cal0(2) = 9.d0
+      cal0(3) = 20.d0
+      cal0(4) = 0.d0
+      cal0(5) = 0.d0
+      cal0(6) = 0.d0
+
+      do k = 1, 4
+         n_force(1) = 1
+         n_force(2) = 1
+         n_force(3) = 1
+         dlim = 5.d0
+         if (k .eq. 1) then
+            cname = 'GTO'
+            nrv = 67
+            x0(1)  = -2.90547328482184639d+02
+            x0(2)  = -7.51611460157457259d+03
+            x0(3)  = -6.27336725163572055d+02
+            xd0(1) =  8.79095182611307635d+00
+            xd0(2) = -3.31140032321190070d+00
+            xd0(3) = -1.05074794506543001d+00
+            t_ref  =  2548779.585876d0
+            x_ref(1) =  10052.258863958d0
+            x_ref(2) =  -6203.145977492d0
+            x_ref(3) =  -1326.936548463d0
+            v_ref(1) =  6.649665592005d0
+            v_ref(2) =  2.552842024528d0
+            v_ref(3) = -0.183283124961d0
+         else if (k .eq. 3) then
+            cname = 'GEO'
+            nrv = 30
+            x0(1)  =  2.97933534252579811d+04
+            x0(2)  =  2.97933080473972623d+04
+            x0(3)  =  5.19991848483362915d+01
+            xd0(1) = -2.17411846563367783d+00
+            xd0(2) =  2.17718981740005058d+00
+            xd0(3) =  3.79991693385625792d-03
+            t_ref  =  2584756.577087d0
+            x_ref(1) =  29552.994263938d0
+            x_ref(2) =  30031.918853145d0
+            x_ref(3) =     35.005859981d0
+            v_ref(1) = -2.191573253825d0
+            v_ref(2) =  2.159575720257d0
+            v_ref(3) =  0.005787203555d0
+         else
+            cname = 'Molniya'
+            nrv = 60
+            x0(1)  = -2.50126603773767056d+03
+            x0(2)  = -5.58618709407039660d+03
+            x0(3)  = -4.99491285794044506d+03
+            xd0(1) =  1.82220058863343337d+00
+            xd0(2) = -8.32851073583431045d+00
+            xd0(3) =  3.63885049114730519d+00
+            t_ref  =  2592144.117065d0
+            x_ref(1) = -3105.577683284d0
+            x_ref(2) = -4024.651327773d0
+            x_ref(3) = -5530.810778673d0
+            v_ref(1) =  0.728804147227d0
+            v_ref(2) = -9.059891070650d0
+            v_ref(3) =  2.916337456805d0
+         end if
+         if (k .eq. 4) then
+            cname = 'zonal only'
+            n_force(2) = 0
+            n_force(3) = 0
+            dlim = 2.d0
+            t_ref  =  2592183.223938d0
+            x_ref(1) = -3080.140605095d0
+            x_ref(2) = -3960.725697859d0
+            x_ref(3) = -5523.243931666d0
+            v_ref(1) =  0.747525031937d0
+            v_ref(2) = -9.106802724955d0
+            v_ref(3) =  2.887487688859d0
+         end if
+
+         call propagate_ks(
+     &      x0, xd0, cal0,
+     &      nrv, 144, 1.d-15,
+     &      n_force, 20, 2, 3,
+     &      50.d0, 0, 7.2921150d-5, 3.35281066d-3, 1.d0,
+     &      1.2d0, 0.01d0, 0, 1,
+     &      4.56d-6, 1.32712440018d11, 4.902801076d3,
+     &      ALT_atm, DEN_atm, SCH_atm, ndim_atm,
+     &      max_pts, idump,
+     &      traj_jd, traj_x, traj_xd,
+     &      exit_code)
+
+c        elapsed time of the last point (a double Julian date
+c        resolves 40 microseconds, 0.4 m at perigee)
+         dt = (traj_jd(idump) - traj_jd(1))*86400.d0 - t_ref
+         drs = 0.d0
+         do i = 1,3
+            drs = drs + (traj_x(i,idump) - x_ref(i)
+     &                   - v_ref(i)*dt)**2
+         end do
+         drs = 1.d3*dsqrt(drs)
+         if (exit_code .eq. 0 .and. idump .eq. nrv+1 .and.
+     &       drs .lt. dlim) then
+            write(*,'(A,I2,3A,F8.2,A)') '  [PASS]  T', 12+k, ' ',
+     &         cname, ' 30 d vs Cartesian: |dr| =', drs, ' m'
+            npass = npass + 1
+         else
+            write(*,'(A,I2,3A,F12.2,A)') '  [FAIL]  T', 12+k, ' ',
+     &         cname, ' 30 d vs Cartesian: |dr| =', drs, ' m'
             nfail = nfail + 1
          end if
       end do

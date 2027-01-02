@@ -19,7 +19,7 @@ OREM predicts re-entry times of HEO debris (GTO, Molniya, SSTO upper stages) by:
 5. Propagating each zone's fit with KSROP until re-entry (altitude < 80 km)
 6. Reporting the **latest-zone prediction as the primary estimate** plus the all-zone ensemble mean ± spread (`output/OREM_<NORAD>_<DATE>.txt`)
 
-Accuracy (full force model with the geopotential on, static atmosphere, `scratch_rpe/rpe_campaign.csv`, re-run 2026-10-12): curated 7 latest-zone RPE **median 18.8%, mean 28.4%, worst 99.8%** (35497); ensemble RPE median 5.4%, mean 6.8%. 90-object set (`scratch_rpe/rpe_campaign_new90.csv`): 49/90 objects predict a re-entry (was 54/90); latest-zone RPE median 22.9%/mean 41.4%, ensemble RPE median 3.9%/mean 13.7%. The lower medians are mostly a change in which objects predict: 19 objects no longer do (mostly ones that were predicted poorly) and 8 now do; on the 42 objects that predict in both runs the latest zone improved for 16 and worsened for 26. Every earlier figure in this README was computed with the geopotential (J2 included) switched off by an empty coefficient file — see §8, 2026-10-12. OREM-Watchlist's 28-object hindcast validation: median |RPE| 0.72% (was 0.98%). ESA DRAMA/OSCAR comparison (49 objects): OREM median |RPE| 22.9% vs DRAMA/OSCAR 32.4% (was 31.9% vs 41.3% on 53).
+Accuracy (full force model with the geopotential on, static atmosphere, 97-object campaign run with v1.54 on 2027-01-02, `scratch_rpe/rpe_campaign_v1.54.csv`): 92 objects run and 49 predict a re-entry; latest-zone |RPE| median 13.5%, mean 43.2%; ensemble |RPE| median 3.3%, mean 15.1%. Curated 7: latest-zone median 29.3%, mean 73.8%, worst 281% (37151, whose last zone starts 1.5 days before re-entry); ensemble median 3.8%, mean 4.8%. The large latest-zone percentages come from short horizons: RPE divides by the time left to re-entry. Older comparisons, not re-run since 2026-10-12 (v1.49): OREM-Watchlist's 28-object hindcast validation, median |RPE| 0.72%; ESA DRAMA/OSCAR on 49 objects, OREM median |RPE| 22.9% vs DRAMA/OSCAR 32.4%. Every figure from before 2026-10-12 in this README was computed with the geopotential (J2 included) switched off by an empty coefficient file — see §8, 2026-10-12.
 
 Running OREM on a new object beyond the curated validation set (TLE
 acquisition, mass/area/BN estimation, config, and how to read a
@@ -83,7 +83,7 @@ OREM/
 │   └── output/                     OSCAR run results (JSON)
 │
 ├── test/
-│   ├── test_propagate_ks.F          Propagator tests (10)
+│   ├── test_propagate_ks.F          Propagator tests (16)
 │   ├── test_tle_evolution.F         TLE evolution tests (56)
 │   ├── test_zone_select.F           Zone selection tests (71)
 │   ├── test_ga.F                    GA optimizer tests (74)
@@ -261,7 +261,7 @@ To run on a different object: copy the config, change lines 1-3 (TLE file, NORAD
 after a manual (non-fpm) build per §4, each binary individually:
 
 ```bash
-./test_propagate_ks.exe        # Propagator tests (12 checks)
+./test_propagate_ks.exe        # Propagator tests (16 checks)
 ./test_tle_evolution.exe       # TLE evolution tests (59 checks)
 ./test_zone_select.exe         # Zone selection tests (74 checks)
 ./test_ga.exe                  # GA optimizer tests (74 checks)
@@ -275,10 +275,10 @@ after a manual (non-fpm) build per §4, each binary individually:
 ./test_coverage.exe            # Previously untested routines + 2026-10-12 review regressions (72 checks)
 ```
 
-**473 checks across the 12 suites**, all passing as of 2026-12-28 (per-suite counts above corrected the same day).
+**477 checks across the 12 suites**, all passing as of 2027-01-02. CI runs 468 of them with each compiler: 9 checks of `test_tle_evolution` need the large TLE catalogue, which is not in git.
 
 ### test_propagate_ks
-Two-body energy conservation, orbit closure, multi-revolution propagation, re-entry detection, input preservation, and (T11–T12, v1.53) the start state equals the input state to 1e-13 relative.
+Two-body energy conservation, orbit closure, multi-revolution propagation, re-entry detection, input preservation, and (T11–T12, v1.53) the start state equals the input state to 1e-13 relative. T13–T16 (v1.54) compare 30 days of GTO, Molniya and GEO with Sun, Moon and zonal degree 20, and Molniya with zonals only, against a Cartesian integration of the same forces: at 144 steps/rev the final position must agree to 5 m (2 m for zonals only).
 
 ### test_tle_evolution (59 tests)
 - Basic: 47944 SSO (element ranges, epoch ordering, ha>hp, Sun azimuth)
@@ -380,13 +380,13 @@ release tag in `fpm.toml`:
 
 ```toml
 [dependencies]
-ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.14.0" }
+ksrop = { git = "https://github.com/hari251086/KSROP", tag = "v2.15.0" }
 ```
 
 To pick up a newer KSROP release, bump the `tag` here (and re-run the full test suite —
 `fpm test --compiler ifx --flag "-heap-arrays"` — to confirm nothing regressed before committing).
 `propagate_ks.F` only calls KSROP's longstanding `geo_coeff`/`car2ks`/`ks2car`/`aLegP`/`car2oe`/
-`ks2ksr` — none of the general (n,m) tesseral geopotential, `Rtilt` pole-rotation, or refactored
+`ks2ksr` and, since v1.54, `third_body_dpot`/`ks_shift_w` (KSROP v2.15.0) — none of the general (n,m) tesseral geopotential, `Rtilt` pole-rotation, or refactored
 drag subroutines KSROP grew between v2.2.0 and v2.11.0 are wired in here, so a version bump is
 expected to be numerically silent unless those specific subroutines' signatures or behavior
 changed (see §8 Version History, 2026-08-11 entry).
@@ -1105,6 +1105,8 @@ The strongest evidence is the direct empirical test already run on OREM's own pi
 **v1.53.1 — 2026-12-30, KSROP dependency v2.13.1 → v2.14.0; no change to OREM's results.** KSROP v2.14.0 fixes the sign of the tesseral and sectorial (m > 0) geopotential terms (KSROP#39: its loader stored them as +C, +S while the potential needs −C, −S). OREM is not affected: `propagate_ks` uses only the zonal loader `geo_coeff_body`, and OREM calls neither of the two changed loaders (`geo_coeff_tess_general`, `geo_coeff_tess22`). The bump keeps OREM on the current KSROP release. No re-runs are needed.
 
 **2026-12-31 — Docs only.** `scratch_rpe/manuscript_lit_survey/` (literature notes, not code) is no longer tracked (`.gitignore`). Version-history entries above now describe the lead-time hindcast drivers and runs on their own terms. No code or numerical change. The same day the folder was removed from the whole git history: the 89 commits since 2026-09-28 and all seven tags have new hashes (trees otherwise unchanged), so older clones must be re-cloned; the one hash cited above (`4529812`) is the new one.
+
+**v1.54 — 2027-01-02, the energy element follows the Sun and Moon; time element uses current Legendre values (KSROP#40).** KSROP dependency v2.14.0 → v2.15.0. `propagate_ks` is OREM's own copy of the KSROP driver loop, so the two fixes of KSROP v2.15.0 had to be made here as well. (1) The KS element `w` holds the total energy, but it did not change when the potential of the Sun and Moon changed because the bodies moved. The period was slightly wrong and the object drifted along its orbit. After each full step `w² ← w² − ΔV/2` is now applied with KSROP's `third_body_dpot` and `ks_shift_w`; position, velocity and time do not jump. (2) `Tau_geo` and `Tau_3body1/2` used the Legendre values of the previous Gill stage; `aLegP` is now called first. Errors after 30 days against a Cartesian integration of the same forces (zonals to degree 20, Sun 2, Moon 3, 500 steps/rev): GTO 200.8 km → 0.9 m, Molniya 30.5 km → 0.6 m, GEO 3.9 km → 0.7 m. With Sun and Moon off (144 steps/rev) the second fix alone takes Molniya from 518 m to 0.2 m. New checks T13–T16 in `test_propagate_ks` (v1.53.1 fails all four by 0.5 to 200 km). `fpm.toml` 1.53.1 → 1.54.0; 477/477 checks. Effect on predictions, 97-object campaign with v1.53.1 and v1.54 on the same inputs (`scratch_rpe/rpe_campaign_v1.53.1.csv`, `scratch_rpe/rpe_campaign_v1.54.csv`): the same 49 of 92 objects predict a re-entry with both versions (5 more stop with an error in both, as before). The latest-zone date moves by a median of 0.05 d; five objects move by more than 1 d (most: 44911, −13 d on a 502 d horizon; 60328, +6 d). Latest-zone |RPE| is better for 11, worse for 7 and within 0.1 % for 31: median 17.0 → 13.5 %, mean 43.9 → 43.2 %. Ensemble |RPE| is unchanged (median 3.3 %, mean 15.1 %). Curated 7: latest-zone median 29.3 % in both, mean 72.1 → 73.8 %. The fit absorbs most of the change: e and BN are fitted to the TLEs with the same propagator that makes the prediction. `rpe_campaign.csv` (2026-10-12) is kept as it was, because the DRAMA comparison and other analyses use it.
 
 ---
 
