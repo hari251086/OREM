@@ -104,6 +104,10 @@ c     position relative to the bulge direction changes fast.
       double precision rho_max_wx, rho_min_wx, h_dum_wx
       double precision f_bulge, cosphi_dg
       integer ist_bulge
+c     Satellite, Sun and Moon at the start (_0) and in the middle (_h)
+c     of a step, for the energy-element update (KSROP#40)
+      dimension x_0(3), ts_0(3), tm_0(3)
+      dimension x_h(3), ts_h(3), tm_h(3)
 c     SRP: cannonball SRP perturbation
       dimension p_srp(3), qsrp(4), r_srp(3)
       double precision PSR_loc
@@ -361,6 +365,11 @@ c           that multiplies it (cosphi_dg) is refreshed every step.
          end if
 
          do ki = 1,istep        !Steps
+            do i = 1,3
+               x_0(i)  = x(i)
+               ts_0(i) = ts(i)
+               tm_0(i) = tm(i)
+            end do
  60         continue
             call u2uu(u,uu)
 
@@ -462,6 +471,16 @@ c     -----------------------------------------------------------
      &              -u(3)*p_srp(2)+u(2)*p_srp(3)
             end if
 
+c     Legendre values of this stage, needed by Tau_geo and Tau_3body
+c     (until v1.53.1 they were refreshed only after them, one stage
+c     late; KSROP#40)
+            if (ngeo_loc  .gt. 1)
+     &         call aLegP(ngeo_loc+1, ZbyR(1), aleg)
+            if (nsun_deg  .gt. 1)
+     &         call aLegP(nsun_deg+1, cphi_s,  sleg)
+            if (nmoon_deg .gt. 1)
+     &         call aLegP(nmoon_deg+1,cphi_m,  oleg)
+
 c     Time-element rate (KS regular elements, thesis eq. 2.56):
 c     per zonal term +amue*(n-1)*c_j(n)*Re(n)*P_n*ObyR(n).
 c     KSROP fix 2026-07-11: old form omitted amue and had the
@@ -500,13 +519,6 @@ c     Time element
      &           +dotp4(u,qsrp)))/(8.d0*w*w*w)
      &           - z(10)*(2.d0/(w*w))
      &           *dotp4(u,us)
-
-            if (ngeo_loc  .gt. 1)
-     &         call aLegP(ngeo_loc+1, ZbyR(1), aleg)
-            if (nsun_deg  .gt. 1)
-     &         call aLegP(nsun_deg+1, cphi_s,  sleg)
-            if (nmoon_deg .gt. 1)
-     &         call aLegP(nmoon_deg+1,cphi_m,  oleg)
 
             do j = 1,4
                q(j) = 0.d0
@@ -616,7 +628,30 @@ c     State: conservative + drag + SRP, energy corr
      &           Rm(1), RbyRm, first_m,
      &           cphi_m, cphi_m2)
 
+c     Gill stage 2 is done: x, ts, tm are in the middle of the step
+            if (nt .eq. 2) then
+               do i = 1,3
+                  x_h(i)  = x(i)
+                  ts_h(i) = ts(i)
+                  tm_h(i) = tm(i)
+               end do
+            end if
+
             if (I_rkg .le. 1) goto 60
+
+c     Energy element: the Sun and the Moon move, so the third-body
+c     potential V_K changes at a fixed satellite position. w**2
+c     contains -V_K/2 and z(10) has no dV_K/dt term, so after each
+c     full step w**2 is shifted by -dV_K/2 at fixed x, xd and T
+c     (KSROP#40, KSROP v2.15.0). Exactly nothing happens with the
+c     Sun and Moon off.
+            call third_body_dpot(nsun_deg, x_0, x_h, x,
+     &           ts_0, ts_h, ts, amuS_loc, dV_s)
+            call third_body_dpot(nmoon_deg, x_0, x_h, x,
+     &           tm_0, tm_h, tm, amuM_loc, dV_m)
+            if (dV_s + dV_m .ne. 0.d0)
+     &         call ks_shift_w(y, u, us, w, T, cse, sie,
+     &                         dV_s + dV_m)
 
             E_0 = E_0+dE_0
 
