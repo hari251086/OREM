@@ -212,6 +212,12 @@ flowchart TD
 The propagation physics is identical to `KSROP` (see `KSROP\ALGORITHM.md`
 §5) — OREM adds no new force-model terms, only the fitting/selection layer
 around it:
+- **Sun and Moon in the energy element** (v1.54): the KS element w holds the
+  total energy, so it must follow the potential of the moving Sun and Moon.
+  After each full step `propagate_ks` applies `w² ← w² − ΔV/2`, where ΔV is
+  the change of the third-body potential caused by the motion of the bodies
+  alone at the satellite's position (`third_body_dpot`, `ks_shift_w`, KSROP
+  v2.15.0). Without it the orbital period is wrong; see KSROP `ALGORITHM.md`.
 - **Zone linearity test**: standard linear-regression R² and slope on
   apogee altitude vs. time within a candidate window.
 - **RSM interpolation**: bilinear in (e, BN) over the 3×3 grid, linear in
@@ -252,7 +258,7 @@ sequentially; the 9 RSM grid points *could* be parallelized (they're
 independent) but aren't in the current implementation.
 
 ## 8. Validation & Accuracy
-385 tests pass across 12 test executables, built via `fpm test` (`test_orem`,
+477 checks pass across 12 test executables, built via `fpm test` (`test_orem`,
 `test_reentry`, `test_e2e`, `test_sw`, plus the KSROP-lineage-inherited
 `test_propagate_ks`/`test_tle_evolution`/`test_tle_filter`/`test_zone_select`/
 `test_rsm`/`test_ga`/`test_ga_sensitivity`/`test_gmat`). Real-object
